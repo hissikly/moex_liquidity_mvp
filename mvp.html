@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ИУС — Индекс Устойчивости Стакана | MOEX</title>
+<style>
+  :root {
+    --moex-red: #CC0000;
+    --moex-red-dark: #A30000;
+    --moex-red-light: #FF2020;
+    --bg-page: #F0F2F5;
+    --bg-card: #FFFFFF;
+    --bg-dark: #1C1C1E;
+    --bg-dark2: #2C2C2E;
+    --text-primary: #1C1C1E;
+    --text-secondary: #6E6E73;
+    --text-muted: #AEAEB2;
+    --border: #D1D1D6;
+    --green: #00A651;
+    --green-light: #E8F8EE;
+    --orange: #E6820A;
+    --orange-light: #FFF4E0;
+    --red-light: #FDECEA;
+    --blue: #0A6EBD;
+    --blue-light: #EBF4FF;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-size: 13px;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--bg-dark);
+    color: #fff;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 36px;
+    font-size: 11px;
+    overflow: hidden;
+  }
+  .ticker-strip {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    flex: 1;
+    overflow: hidden;
+  }
+  .tick-item { white-space: nowrap; }
+  .tick-item .sym { color: #AEAEB2; margin-right: 4px; }
+  .tick-item .val { font-weight: 600; }
+  .tick-item .chg.pos { color: #00D26A; }
+  .tick-item .chg.neg { color: #FF453A; }
+  .topbar-time { color: #AEAEB2; white-space: nowrap; font-size: 11px; }
+
+  /* ── NAVBAR ── */
+  .navbar {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    gap: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .logo-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .logo-img { height: 28px; }
+  .logo-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--moex-red);
+    background: var(--red-light);
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .nav-divider { width: 1px; height: 28px; background: var(--border); }
+  .nav-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  .nav-subtitle { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+  .nav-spacer { flex: 1; }
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green-light);
+    color: var(--green);
+    font-weight: 600;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse-green 2s infinite; }
+  @keyframes pulse-green { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .nav-time { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+
+  /* ── MAIN LAYOUT ── */
+  .main-wrap {
+    display: grid;
+    grid-template-columns: 220px 1fr 300px;
+    grid-template-rows: auto;
+    gap: 12px;
+    padding: 12px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+  }
+  .card-body { padding: 14px; }
+
+  /* ── LEFT PANEL ── */
+  .left-panel { display: flex; flex-direction: column; gap: 12px; }
+
+  .instrument-list { }
+  .inst-item {
+    padding: 8px 14px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .inst-item:hover { background: #F5F5F7; }
+  .inst-item.active { background: #FFF0F0; border-left-color: var(--moex-red); }
+  .inst-name { font-weight: 600; font-size: 12px; }
+  .inst-sub { font-size: 10px; color: var(--text-muted); }
+  .inst-lri {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .lri-good { background: var(--green-light); color: var(--green); }
+  .lri-warn { background: var(--orange-light); color: var(--orange); }
+  .lri-bad { background: var(--red-light); color: var(--moex-red); }
+
+  /* ── LRI GAUGE ── */
+  .gauge-wrap { text-align: center; padding: 16px 14px 8px; }
+  .gauge-svg { display: block; margin: 0 auto; }
+  .gauge-value {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+    margin: -8px 0 2px;
+  }
+  .gauge-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .gauge-ci {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+  .ci-item { text-align: center; }
+  .ci-val { font-weight: 700; font-size: 12px; }
+
+  .gauge-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 14px 14px;
+  }
+  .stat-box {
+    background: #F5F5F7;
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+  .stat-box .val { font-size: 15px; font-weight: 700; }
+  .stat-box .lbl { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+  .stat-box.warn .val { color: var(--orange); }
+  .stat-box.bad .val { color: var(--moex-red); }
+  .stat-box.good .val { color: var(--green); }
+
+  /* ── CENTER PANEL ── */
+  .center-panel { display: flex; flex-direction: column; gap: 12px; }
+
+  .chart-wrap canvas { display: block; width: 100%; }
+
+  .chart-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .tab-btn.active { color: var(--moex-red); border-bottom-color: var(--moex-red); }
+
+  /* ── DEPTH BAR TABLE ── */
+  .depth-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .depth-table td { padding: 3px 10px; }
+  .depth-table .price-cell { font-weight: 700; text-align: center; width: 80px; }
+  .depth-table .vol-cell { text-align: right; width: 80px; color: var(--text-secondary); }
+  .bid-price { color: var(--green); }
+  .ask-price { color: var(--moex-red); }
+  .spread-row td { border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); font-size: 10px; color: var(--text-muted); text-align: center; padding: 4px; }
+
+  /* ── SHAP BAR ── */
+  .shap-list { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+  .shap-item { display: flex; align-items: center; gap: 8px; }
+  .shap-name { width: 130px; font-size: 11px; color: var(--text-secondary); flex-shrink: 0; }
+  .shap-bar-track { flex: 1; height: 10px; background: #F0F2F5; border-radius: 5px; overflow: hidden; position: relative; }
+  .shap-bar-fill { height: 100%; border-radius: 5px; transition: width 0.8s; }
+  .shap-bar-fill.pos { background: var(--green); }
+  .shap-bar-fill.neg { background: var(--moex-red); }
+  .shap-val { font-size: 10px; font-weight: 700; width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel { display: flex; flex-direction: column; gap: 12px; }
+
+  .alert-list { display: flex; flex-direction: column; gap: 1px; }
+  .alert-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 14px;
+    border-left: 3px solid transparent;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .alert-item.critical { background: #FFF5F5; border-left-color: var(--moex-red); }
+  .alert-item.warning { background: var(--orange-light); border-left-color: var(--orange); }
+  .alert-item.info { background: var(--blue-light); border-left-color: var(--blue); }
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-text { flex: 1; }
+  .alert-title { font-weight: 700; font-size: 11px; }
+  .alert-desc { font-size: 10px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
+  .alert-time { font-size: 9px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── MEASURES ── */
+  .measure-list { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+  .measure-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .measure-head {
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FAFAFA;
+  }
+  .measure-name { font-weight: 700; font-size: 11px; }
+  .measure-type {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .type-auto { background: var(--green-light); color: var(--green); }
+  .type-manual { background: var(--orange-light); color: var(--orange); }
+  .type-critical { background: var(--red-light); color: var(--moex-red); }
+  .measure-body { padding: 8px 10px; font-size: 10px; color: var(--text-secondary); line-height: 1.5; }
+  .measure-effect {
+    padding: 6px 10px;
+    background: #F5F5F7;
+    display: flex;
+    gap: 12px;
+    font-size: 10px;
+  }
+  .eff-item { display: flex; align-items: center; gap: 4px; }
+  .eff-label { color: var(--text-muted); }
+  .eff-val { font-weight: 700; }
+  .eff-val.pos { color: var(--green); }
+  .eff-val.warn { color: var(--orange); }
+  .measure-btn {
+    display: block;
+    width: calc(100% - 20px);
+    margin: 8px 10px;
+    padding: 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-auto { background: var(--green); color: #fff; }
+  .btn-auto:hover { background: #008040; }
+  .btn-manual { background: var(--moex-red); color: #fff; }
+  .btn-manual:hover { background: var(--moex-red-dark); }
+  .btn-disabled { background: var(--bg-page); color: var(--text-muted); cursor: default; border: 1px solid var(--border); }
+
+  /* ── COLLAPSE SECTION ── */
+  .section-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-arrow { transition: transform 0.2s; }
+  .toggle-arrow.open { transform: rotate(180deg); }
+
+  /* ── ALGORITHM SECTION ── */
+  .algo-section {
+    grid-column: 1 / -1;
+  }
+
+  .algo-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 20px;
+    overflow-x: auto;
+  }
+  .algo-step {
+    flex-shrink: 0;
+    width: 140px;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    position: relative;
+  }
+  .algo-arrow {
+    flex-shrink: 0;
+    width: 36px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .algo-arrow .latency {
+    font-size: 8px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .step-icon { font-size: 24px; margin-bottom: 6px; }
+  .step-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+  .step-desc { font-size: 9px; color: inherit; opacity: 0.75; margin-top: 4px; line-height: 1.3; }
+  .step-s1 { background: #E8F4FF; color: #0A5EA8; }
+  .step-s2 { background: #FFF3E0; color: #BF5A00; }
+  .step-s3 { background: #F3E8FF; color: #7B2FA8; }
+  .step-s4 { background: #E8F8EE; color: #006B35; }
+  .step-s5 { background: var(--red-light); color: var(--moex-red-dark); }
+
+  /* ── DATA I/O TABLE ── */
+  .io-section { grid-column: 1 / -1; }
+  .io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .io-half { }
+  .io-half:first-child { border-right: 1px solid var(--border); }
+  .io-label {
+    padding: 8px 14px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    background: #FAFAFA;
+    border-bottom: 1px solid var(--border);
+  }
+  .io-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .io-table th { padding: 7px 12px; text-align: left; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; background: #FAFAFA; border-bottom: 1px solid var(--border); }
+  .io-table td { padding: 6px 12px; border-bottom: 1px solid #F0F0F0; vertical-align: top; }
+  .io-table tr:last-child td { border-bottom: none; }
+  .io-table td:first-child { font-weight: 700; color: var(--text-primary); white-space: nowrap; }
+  .io-table td:nth-child(2) { color: var(--text-secondary); font-family: monospace; font-size: 10px; }
+  .io-table td:last-child { color: var(--text-muted); }
+  .badge-source {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-right: 4px;
+  }
+  .badge-rt { background: #E8F4FF; color: #0A5EA8; }
+  .badge-batch { background: #FFF3E0; color: #BF5A00; }
+  .badge-internal { background: #F3E8FF; color: #7B2FA8; }
+
+  /* ── FORECAST BAND ── */
+  .forecast-band {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .fc-item {
+    flex: 1;
+    background: #F5F5F7;
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+  .fc-label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+  .fc-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .fc-sub { font-size: 9px; color: var(--text-muted); margin-top: 1px; }
+
+  /* ── DECISION LOG ── */
+  .log-list { padding: 8px 14px; }
+  .log-entry {
+    display: flex;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid #F0F0F0;
+    font-size: 10px;
+    align-items: baseline;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-ts { color: var(--text-muted); font-family: monospace; white-space: nowrap; flex-shrink: 0; }
+  .log-text { flex: 1; color: var(--text-secondary); line-height: 1.4; }
+  .log-outcome { font-weight: 700; white-space: nowrap; }
+  .log-outcome.ok { color: var(--green); }
+  .log-outcome.pending { color: var(--orange); }
+
+  /* ── SCROLL ── */
+  .scrollable { overflow-y: auto; max-height: 260px; }
+
+  /* ── PROBABILITY BAR ── */
+  .prob-display {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .prob-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .prob-lbl { width: 80px; color: var(--text-secondary); flex-shrink: 0; }
+  .prob-track { flex: 1; height: 10px; background: #F0F2F5; border-radius: 5px; overflow: hidden; }
+  .prob-fill { height: 100%; border-radius: 5px; transition: width 1s; }
+  .prob-fill.red { background: var(--moex-red); }
+  .prob-fill.orange { background: var(--orange); }
+  .prob-fill.green { background: var(--green); }
+  .prob-pct { width: 36px; text-align: right; font-weight: 700; font-size: 11px; flex-shrink: 0; }
+
+  /* ── COLLAPSE CONTENT ── */
+  .collapsible { overflow: hidden; transition: max-height 0.3s ease; }
+
+  /* ── WATERMARK ── */
+  .page-watermark {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 16px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  /* Scrollbar style */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ══ TOP TICKER BAR ══ -->
+<div class="topbar">
+  <div class="ticker-strip" id="tickerStrip">
+    <div class="tick-item"><span class="sym">RTS-6.26</span><span class="val" id="t1">105 840</span> <span class="chg neg" id="t1c">−1.14%</span></div>
+    <div class="tick-item"><span class="sym">Si-6.26</span><span class="val" id="t2">88 125</span> <span class="chg pos" id="t2c">+0.32%</span></div>
+    <div class="tick-item"><span class="sym">GOLD-6.26</span><span class="val" id="t3">255 620</span> <span class="chg pos" id="t3c">+0.08%</span></div>
+    <div class="tick-item"><span class="sym">BR-7.26</span><span class="val" id="t4">6 184</span> <span class="chg neg" id="t4c">−0.55%</span></div>
+    <div class="tick-item"><span class="sym">SBRF-6.26</span><span class="val" id="t5">31 450</span> <span class="chg neg" id="t5c">−2.31%</span></div>
+    <div class="tick-item"><span class="sym">GAZR-6.26</span><span class="val" id="t6">15 230</span> <span class="chg pos" id="t6c">+0.71%</span></div>
+    <div class="tick-item"><span class="sym">IMOEX</span><span class="val">2 847,3</span> <span class="chg neg">−0.87%</span></div>
+  </div>
+  <div class="topbar-time" id="topTime">—</div>
+</div>
+
+<!-- ══ NAVBAR ══ -->
+<div class="navbar">
+  <a class="logo-block" href="#">
+    <img src="MOEX_logo.png" class="logo-img" alt="MOEX" onerror="this.style.display='none'">
+    <svg width="80" height="28" viewBox="0 0 80 28" fill="none" style="display:none" id="logoFallback">
+      <rect width="80" height="28" rx="3" fill="#CC0000"/>
+      <text x="8" y="20" font-family="Arial" font-size="14" font-weight="900" fill="white">MOEX</text>
+    </svg>
+    <div>
+      <div style="font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">Срочный рынок · FORTS</div>
+    </div>
+  </a>
+  <div class="nav-divider"></div>
+  <div>
+    <div class="nav-title">Консоль устойчивости стакана</div>
+    <div class="nav-subtitle">Индекс устойчивости стакана (ИУС) · Режим спасения ликвидности (РСЛ)</div>
+  </div>
+  <div class="nav-spacer"></div>
+  <div class="status-pill">
+    <div class="status-dot"></div>
+    LIVE · Режим мониторинга
+  </div>
+  <div class="nav-time" id="navTime">—</div>
+</div>
+
+<!-- ══ MAIN GRID ══ -->
+<div class="main-wrap">
+
+  <!-- ── LEFT: Instrument List + LRI Gauge ── -->
+  <div class="left-panel">
+
+    <!-- Instrument list -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Инструменты</span>
+        <span style="font-size:10px;color:var(--text-muted)">FORTS</span>
+      </div>
+      <div id="instrumentList">
+        <div class="inst-item active" onclick="selectInstrument(this,'RTS-6.26',38)">
+          <div><div class="inst-name">RTS-6.26</div><div class="inst-sub">Фьючерс на индекс</div></div>
+          <div class="inst-lri lri-bad" id="lri_rts">38</div>
+        </div>
+        <div class="inst-item" onclick="selectInstrument(this,'Si-6.26',71)">
+          <div><div class="inst-name">Si-6.26</div><div class="inst-sub">Фьючерс USD/RUB</div></div>
+          <div class="inst-lri lri-good" id="lri_si">71</div>
+        </div>
+        <div class="inst-item" onclick="selectInstrument(this,'SBRF-6.26',24)">
+          <div><div class="inst-name">SBRF-6.26</div><div class="inst-sub">Фьючерс на акцию</div></div>
+          <div class="inst-lri lri-bad" id="lri_sbrf">24</div>
+        </div>
+        <div class="inst-item" onclick="selectInstrument(this,'GOLD-6.26',62)">
+          <div><div class="inst-name">GOLD-6.26</div><div class="inst-sub">Фьючерс на золото</div></div>
+          <div class="inst-lri lri-good" id="lri_gold">62</div>
+        </div>
+        <div class="inst-item" onclick="selectInstrument(this,'BR-7.26',55)">
+          <div><div class="inst-name">BR-7.26</div><div class="inst-sub">Фьючерс Brent</div></div>
+          <div class="inst-lri lri-warn" id="lri_br">55</div>
+        </div>
+        <div class="inst-item" onclick="selectInstrument(this,'GAZR-6.26',79)">
+          <div><div class="inst-name">GAZR-6.26</div><div class="inst-sub">Фьючерс на газ</div></div>
+          <div class="inst-lri lri-good" id="lri_gazr">79</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LRI Gauge -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">ИУС · <span id="gaugeInst">RTS-6.26</span></span>
+        <span style="font-size:10px;color:var(--text-muted)">реальное время</span>
+      </div>
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" id="gaugeSvg" width="180" height="110" viewBox="0 0 180 110">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#CC0000"/>
+              <stop offset="40%" style="stop-color:#E6820A"/>
+              <stop offset="70%" style="stop-color:#F5D400"/>
+              <stop offset="100%" style="stop-color:#00A651"/>
+            </linearGradient>
+          </defs>
+          <!-- BG arc -->
+          <path d="M 20 95 A 70 70 0 0 1 160 95" stroke="#E8E8ED" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <!-- Colored arc (value) -->
+          <path id="gaugeArc" d="M 20 95 A 70 70 0 0 1 160 95" stroke="url(#gaugeGrad)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="220 220" stroke-dashoffset="136"/>
+          <!-- Needle -->
+          <line id="gaugeNeedle" x1="90" y1="95" x2="90" y2="30" stroke="#1C1C1E" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 90 95)"/>
+          <circle cx="90" cy="95" r="5" fill="#1C1C1E"/>
+          <!-- Zone labels -->
+          <text x="14" y="108" font-size="8" fill="#CC0000" font-family="Arial">0</text>
+          <text x="84" y="22" font-size="8" fill="#888" font-family="Arial" text-anchor="middle">50</text>
+          <text x="162" y="108" font-size="8" fill="#00A651" font-family="Arial" text-anchor="end">100</text>
+        </svg>
+        <div class="gauge-value" id="gaugeVal">38</div>
+        <div class="gauge-label">Индекс устойчивости</div>
+        <div class="gauge-ci">
+          <div class="ci-item"><div class="ci-val" id="ciP10" style="color:var(--moex-red)">28</div><div style="font-size:9px;color:var(--text-muted)">P10</div></div>
+          <div class="ci-item"><div class="ci-val" id="ciP50">38</div><div style="font-size:9px;color:var(--text-muted)">P50</div></div>
+          <div class="ci-item"><div class="ci-val" id="ciP90" style="color:var(--green)">49</div><div style="font-size:9px;color:var(--text-muted)">P90</div></div>
+        </div>
+      </div>
+      <div class="gauge-stats">
+        <div class="stat-box bad">
+          <div class="val" id="statRecov">~47с</div>
+          <div class="lbl">Восстановление</div>
+        </div>
+        <div class="stat-box warn">
+          <div class="val" id="statDeficit">−312</div>
+          <div class="lbl">Дефицит глубины</div>
+        </div>
+        <div class="stat-box bad">
+          <div class="val" id="statSpread">8.4т</div>
+          <div class="lbl">Спред, тики</div>
+        </div>
+        <div class="stat-box warn">
+          <div class="val" id="statMM">2/5</div>
+          <div class="lbl">ММ в стакане</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Probability forecast -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Прогноз обвала</span>
+        <span style="font-size:10px;color:var(--moex-red);font-weight:700">⚠ Высокий риск</span>
+      </div>
+      <div class="prob-display">
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px">Вероятность ИУС &lt; 30 в ближайшие:</div>
+        <div class="prob-row">
+          <div class="prob-lbl">1 минута</div>
+          <div class="prob-track"><div class="prob-fill red" id="prob1m" style="width:72%"></div></div>
+          <div class="prob-pct" id="pct1m" style="color:var(--moex-red)">72%</div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-lbl">3 минуты</div>
+          <div class="prob-track"><div class="prob-fill orange" id="prob3m" style="width:84%"></div></div>
+          <div class="prob-pct" id="pct3m" style="color:var(--orange)">84%</div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-lbl">5 минут</div>
+          <div class="prob-track"><div class="prob-fill orange" id="prob5m" style="width:91%"></div></div>
+          <div class="prob-pct" id="pct5m" style="color:var(--orange)">91%</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /left-panel -->
+
+
+  <!-- ── CENTER: Charts ── -->
+  <div class="center-panel">
+
+    <!-- LRI History + Depth chart -->
+    <div class="card" style="flex:0 0 auto">
+      <div class="card-header" style="padding:0">
+        <div class="chart-tabs">
+          <button class="tab-btn active" onclick="switchTab('lriTab',this)">ИУС · История</button>
+          <button class="tab-btn" onclick="switchTab('depthTab',this)">Глубина стакана</button>
+          <button class="tab-btn" onclick="switchTab('shapTab',this)">SHAP · Объяснение</button>
+        </div>
+        <div style="padding-right:12px;display:flex;align-items:center;gap:8px">
+          <span style="font-size:10px;color:var(--text-muted)" id="chartInst">RTS-6.26</span>
+        </div>
+      </div>
+
+      <!-- LRI History Chart -->
+      <div id="lriTab" class="chart-wrap">
+        <canvas id="lriCanvas" height="180"></canvas>
+      </div>
+
+      <!-- Depth Chart -->
+      <div id="depthTab" class="chart-wrap" style="display:none">
+        <canvas id="depthCanvas" height="180"></canvas>
+      </div>
+
+      <!-- SHAP -->
+      <div id="shapTab" style="display:none">
+        <div style="padding:10px 14px 2px;font-size:10px;color:var(--text-muted)">
+          Вклад признаков в текущее значение ИУС = 38 (красный = снижает, зелёный = повышает)
+        </div>
+        <div class="shap-list">
+          <div class="shap-item">
+            <div class="shap-name">Спред (тики)</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill neg" style="width:85%"></div></div>
+            <div class="shap-val" style="color:var(--moex-red)">−18.2</div>
+          </div>
+          <div class="shap-item">
+            <div class="shap-name">Отмены заявок</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill neg" style="width:70%"></div></div>
+            <div class="shap-val" style="color:var(--moex-red)">−14.9</div>
+          </div>
+          <div class="shap-item">
+            <div class="shap-name">Глубина L1–L3</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill neg" style="width:60%"></div></div>
+            <div class="shap-val" style="color:var(--moex-red)">−12.7</div>
+          </div>
+          <div class="shap-item">
+            <div class="shap-name">ММ в стакане</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill neg" style="width:52%"></div></div>
+            <div class="shap-val" style="color:var(--moex-red)">−11.0</div>
+          </div>
+          <div class="shap-item">
+            <div class="shap-name">До клиринга НКЦ</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill neg" style="width:30%"></div></div>
+            <div class="shap-val" style="color:var(--moex-red)">−6.4</div>
+          </div>
+          <div class="shap-item">
+            <div class="shap-name">Объём торгов</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill pos" style="width:25%"></div></div>
+            <div class="shap-val" style="color:var(--green)">+5.3</div>
+          </div>
+          <div class="shap-item">
+            <div class="shap-name">Спот IMOEX</div>
+            <div class="shap-bar-track"><div class="shap-bar-fill pos" style="width:18%"></div></div>
+            <div class="shap-val" style="color:var(--green)">+3.7</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Forecast band -->
+      <div class="forecast-band">
+        <div class="fc-item">
+          <div class="fc-label">Шок P95 (лоты)</div>
+          <div class="fc-val" id="shockSize" style="color:var(--moex-red)">1 840</div>
+          <div class="fc-sub">исторический 95-й %</div>
+        </div>
+        <div class="fc-item">
+          <div class="fc-label">Просадка глубины</div>
+          <div class="fc-val" id="depthDrop" style="color:var(--moex-red)">−68%</div>
+          <div class="fc-sub">при шоке P95</div>
+        </div>
+        <div class="fc-item">
+          <div class="fc-label">Восстановление</div>
+          <div class="fc-val" id="recovTime" style="color:var(--orange)">~47с</div>
+          <div class="fc-sub">медиана (без мер)</div>
+        </div>
+        <div class="fc-item">
+          <div class="fc-label">С мерами РСЛ</div>
+          <div class="fc-val" id="recovTimeMeasure" style="color:var(--green)">~12с</div>
+          <div class="fc-sub">прогноз с вмешательством</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order book (mini) -->
+    <div class="card" style="flex:0 0 auto">
+      <div class="card-header">
+        <span class="card-title">Стакан · <span id="bookInst">RTS-6.26</span></span>
+        <span style="font-size:10px;color:var(--text-muted)">L2 · обновление раз/сек</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+        <div>
+          <table class="depth-table" id="bidTable" style="width:100%">
+            <thead><tr><th style="padding:5px 10px;text-align:right;font-size:10px;color:var(--text-muted);font-weight:700;border-bottom:1px solid var(--border)">Объём</th><th style="padding:5px 10px;font-size:10px;color:var(--green);font-weight:700;border-bottom:1px solid var(--border)">ПОКУПКА</th></tr></thead>
+            <tbody id="bids"></tbody>
+          </table>
+        </div>
+        <div style="border-left:1px solid var(--border)">
+          <table class="depth-table" id="askTable" style="width:100%">
+            <thead><tr><th style="padding:5px 10px;font-size:10px;color:var(--moex-red);font-weight:700;border-bottom:1px solid var(--border)">ПРОДАЖА</th><th style="padding:5px 10px;text-align:right;font-size:10px;color:var(--text-muted);font-weight:700;border-bottom:1px solid var(--border)">Объём</th></tr></thead>
+            <tbody id="asks"></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="padding:6px 14px;border-top:1px solid var(--border);display:flex;gap:20px;font-size:10px;color:var(--text-muted)">
+        <span>Спред: <strong id="spreadVal" style="color:var(--moex-red)">8 тиков</strong></span>
+        <span>Глубина bid L5: <strong id="bidDepth">1 240 лот</strong></span>
+        <span>Глубина ask L5: <strong id="askDepth">2 890 лот</strong></span>
+        <span>Дисбаланс: <strong id="imbalance" style="color:var(--moex-red)">−57%</strong></span>
+      </div>
+    </div>
+
+    <!-- Decision log -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Журнал решений</span>
+        <span style="font-size:10px;color:var(--text-muted)">для аудита · Банк России</span>
+      </div>
+      <div class="log-list scrollable" id="decisionLog">
+        <div class="log-entry">
+          <div class="log-ts">12:26:07</div>
+          <div class="log-text">Авто: Буст ребейта мейкера +15% на RTS-6.26. Причина: ИУС=42, ↑скорость отмен. Оператор: система</div>
+          <div class="log-outcome ok">+9% глубины</div>
+        </div>
+        <div class="log-entry">
+          <div class="log-ts">12:23:44</div>
+          <div class="log-text">Авто: Оповещение ММ (3 участника) — дефицит глубины bid L1–L3. ИУС=45</div>
+          <div class="log-outcome ok">2 ММ вошли</div>
+        </div>
+        <div class="log-entry">
+          <div class="log-ts">12:19:30</div>
+          <div class="log-text">Ручное: Оператор Иванов И.А. отклонил дискретный аукцион. ИУС=51. «Стакан восстанавливается сам»</div>
+          <div class="log-outcome ok">Восстановил за 28с</div>
+        </div>
+        <div class="log-entry">
+          <div class="log-ts">12:14:11</div>
+          <div class="log-text">Авто: Буст ребейта +10% на SBRF-6.26. ИУС=28. Шок 1 200 лот buy market</div>
+          <div class="log-outcome ok">+14% глубины</div>
+        </div>
+        <div class="log-entry">
+          <div class="log-ts">11:58:03</div>
+          <div class="log-text">Ручное: Дискретный аукцион SBRF-6.26 запущен. ИУС=18. Подтвердил: Петров С.В.</div>
+          <div class="log-outcome ok">Восстановил за 8с</div>
+        </div>
+        <div class="log-entry pending">
+          <div class="log-ts">12:28:15</div>
+          <div class="log-text">🔴 ТЕКУЩИЙ: Ожидает решения оператора — рекомендован дискретный аукцион RTS-6.26. ИУС=38, прогноз обвала 84%</div>
+          <div class="log-outcome pending">Ожидание</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /center-panel -->
+
+
+  <!-- ── RIGHT: Alerts + Measures ── -->
+  <div class="right-panel">
+
+    <!-- Alert feed -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Алерты</span>
+        <span id="alertCount" style="font-size:10px;font-weight:700;background:var(--moex-red);color:#fff;padding:1px 6px;border-radius:10px">3</span>
+      </div>
+      <div class="alert-list" id="alertFeed">
+        <div class="alert-item critical">
+          <div class="alert-icon">🔴</div>
+          <div class="alert-text">
+            <div class="alert-title">ИУС критический — RTS-6.26</div>
+            <div class="alert-desc">ИУС = 38 / порог &lt;40. Прогноз обвала 84% за 3 мин. Дефицит глубины bid: −312 лотов. 2 из 5 маркет-мейкеров покинули стакан.</div>
+            <div class="alert-time">12:28:15 · 32 сек. назад</div>
+          </div>
+        </div>
+        <div class="alert-item critical">
+          <div class="alert-icon">🔴</div>
+          <div class="alert-text">
+            <div class="alert-title">ИУС критический — SBRF-6.26</div>
+            <div class="alert-desc">ИУС = 24. Скорость отмен заявок +340% за 90 сек. Спред 14 тиков (норма: 3).</div>
+            <div class="alert-time">12:27:48 · 59 сек. назад</div>
+          </div>
+        </div>
+        <div class="alert-item warning">
+          <div class="alert-icon">🟡</div>
+          <div class="alert-text">
+            <div class="alert-title">ИУС снижается — BR-7.26</div>
+            <div class="alert-desc">ИУС = 55 → 49 за последние 8 мин. Тренд нисходящий. Мониторинг усилен.</div>
+            <div class="alert-time">12:26:01 · 2 мин. назад</div>
+          </div>
+        </div>
+        <div class="alert-item info">
+          <div class="alert-icon">🔵</div>
+          <div class="alert-text">
+            <div class="alert-title">До клиринга НКЦ — 18 мин</div>
+            <div class="alert-desc">Следующий клиринг в 14:00. Риск маржин-коллов повышен. Контроль дефицита обеспечения активирован.</div>
+            <div class="alert-time">12:27:00 · авто</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Measures -->
+    <div class="card" style="flex:1">
+      <div class="card-header">
+        <span class="card-title">Меры РСЛ · RTS-6.26</span>
+        <span style="font-size:10px;color:var(--text-secondary)">от дешёвых к дорогим</span>
+      </div>
+      <div class="measure-list">
+
+        <div class="measure-item">
+          <div class="measure-head">
+            <div class="measure-name">1. Оповещение маркет-мейкеров</div>
+            <div class="measure-type type-auto">Авто ✓</div>
+          </div>
+          <div class="measure-body">Push-уведомление 5 ММ: дефицит глубины bid, повышенный ребейт. Цель: вернуть 2 ушедших ММ в стакан.</div>
+          <div class="measure-effect">
+            <div class="eff-item"><span class="eff-label">Эффект:</span><span class="eff-val pos">+8–15% глубины</span></div>
+            <div class="eff-item"><span class="eff-label">Стоимость:</span><span class="eff-val">0 ₽</span></div>
+          </div>
+          <button class="measure-btn btn-disabled" disabled>✓ Выполнено автоматически 12:28:10</button>
+        </div>
+
+        <div class="measure-item" style="border-color:var(--orange)">
+          <div class="measure-head" style="background:#FFF9EE">
+            <div class="measure-name">2. Буст ребейта мейкера +20%</div>
+            <div class="measure-type type-auto">Авто ↻</div>
+          </div>
+          <div class="measure-body">Временное повышение возврата комиссии для мейкеров RTS на 20%. Длительность: до восстановления ИУС &gt; 55 или максимум 15 мин. Бюджет: ~0.4 млн ₽.</div>
+          <div class="measure-effect">
+            <div class="eff-item"><span class="eff-label">Эффект:</span><span class="eff-val pos">+20–35% глубины</span></div>
+            <div class="eff-item"><span class="eff-label">Стоимость:</span><span class="eff-val warn">~420 тыс. ₽</span></div>
+          </div>
+          <button class="measure-btn btn-auto" onclick="executeAuto(this)">▶ Выполнить автоматически</button>
+        </div>
+
+        <div class="measure-item" style="border-color:var(--moex-red)">
+          <div class="measure-head" style="background:#FFF5F5">
+            <div class="measure-name">3. Дискретный аукцион</div>
+            <div class="measure-type type-manual">Требует подтверждения</div>
+          </div>
+          <div class="measure-body">5-минутная пауза торгов с аукционом. Позволяет снять дисбаланс и восстановить стакан. Применяется если меры 1–2 не дали эффекта за 2 мин. Основание: прогноз обвала 84%.</div>
+          <div class="measure-effect">
+            <div class="eff-item"><span class="eff-label">Эффект:</span><span class="eff-val pos">полное восстановление</span></div>
+            <div class="eff-item"><span class="eff-label">Стоимость:</span><span class="eff-val warn">~2.1 млн ₽ ком.</span></div>
+          </div>
+          <button class="measure-btn btn-manual" onclick="confirmAuction(this)">⚠ Запустить аукцион (подтверждение)</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /right-panel -->
+
+
+  <!-- ── ALGORITHM SECTION ── -->
+  <div class="card algo-section">
+    <button class="section-toggle" onclick="toggleSection('algoBody','algoArrow')">
+      Архитектура алгоритма · сквозной конвейер
+      <span class="toggle-arrow open" id="algoArrow">▲</span>
+    </button>
+    <div class="collapsible" id="algoBody" style="max-height:400px">
+      <div class="algo-flow">
+
+        <div class="algo-step step-s1">
+          <div class="step-icon">📡</div>
+          <div class="step-title">Слой 1</div>
+          <div class="step-title" style="opacity:0.8;margin-top:2px">Сбор данных</div>
+          <div class="step-desc">Full Orders Log (L2/L3), сделки, риск-НКЦ, параметры ММ, кросс-рыночный спот</div>
+        </div>
+        <div class="algo-arrow">→<div class="latency">&lt;1мс</div></div>
+
+        <div class="algo-step step-s2">
+          <div class="step-icon">⚙️</div>
+          <div class="step-title">Слой 2</div>
+          <div class="step-title" style="opacity:0.8;margin-top:2px">Признаки</div>
+          <div class="step-desc">Спред, глубина L1–10, скорость отмен, дисбаланс, волатильность, близость к марже</div>
+        </div>
+        <div class="algo-arrow">→<div class="latency">~50мс</div></div>
+
+        <div class="algo-step step-s3">
+          <div class="step-icon">🧠</div>
+          <div class="step-title">Слой 3</div>
+          <div class="step-title" style="opacity:0.8;margin-top:2px">Модели</div>
+          <div class="step-desc">ИУС LightGBM · Прогноз обвала XGBoost · Survival-модель восстановления</div>
+        </div>
+        <div class="algo-arrow">→<div class="latency">~100мс</div></div>
+
+        <div class="algo-step step-s4">
+          <div class="step-icon">🎯</div>
+          <div class="step-title">Слой 4</div>
+          <div class="step-title" style="opacity:0.8;margin-top:2px">Оптимизатор</div>
+          <div class="step-desc">Подбор мер от дешёвых к дорогим с оценкой эффекта и стоимости (контекстные бандиты)</div>
+        </div>
+        <div class="algo-arrow">→<div class="latency">~50мс</div></div>
+
+        <div class="algo-step step-s5">
+          <div class="step-icon">⚡</div>
+          <div class="step-title">Слой 5</div>
+          <div class="step-title" style="opacity:0.8;margin-top:2px">Исполнение</div>
+          <div class="step-desc">Слабые — авто. Сильные — оператор. Биржа не торгует. Журнал → регулятор + дообучение</div>
+        </div>
+
+        <div class="algo-arrow">↺<div class="latency">обратная<br>связь</div></div>
+
+        <div class="algo-step" style="background:#F5F5F7;color:var(--text-secondary);width:120px">
+          <div class="step-icon">📋</div>
+          <div class="step-title">Дообучение</div>
+          <div class="step-desc">Исход каждого эпизода → улучшение моделей + аудит-трейл</div>
+        </div>
+
+      </div>
+
+      <div style="padding:0 20px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:11px">
+        <div style="background:#F5F5F7;border-radius:6px;padding:10px">
+          <div style="font-weight:700;margin-bottom:4px;color:var(--text-primary)">Горячий контур (реальное время)</div>
+          <div style="color:var(--text-secondary);line-height:1.5">Слои 1→5, цикл &lt;200мс. Признаки + ИУС + прогноз + меры. При сбое данных → безопасный режим (нет рекомендаций, честный статус).</div>
+        </div>
+        <div style="background:#F5F5F7;border-radius:6px;padding:10px">
+          <div style="font-weight:700;margin-bottom:4px;color:var(--text-primary)">Холодный контур (ночной пакет)</div>
+          <div style="color:var(--text-secondary);line-height:1.5">Дообучение моделей, тестирование новых мер в имитационной песочнице на исторических обвалах, пересчёт порогов, отчёт регулятору.</div>
+        </div>
+        <div style="background:#F5F5F7;border-radius:6px;padding:10px">
+          <div style="font-weight:700;margin-bottom:4px;color:var(--text-primary)">Ограничители (Guardrails)</div>
+          <div style="color:var(--text-secondary);line-height:1.5">При vol-shock → статика (нет новых мер). Пороги непубличны (защита от манипуляций). Биржа не выставляет заявок. Все сильные меры только через человека.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ── DATA I/O TABLE ── -->
+  <div class="card io-section">
+    <button class="section-toggle" onclick="toggleSection('ioBody','ioArrow')">
+      Структура данных: вход и выход
+      <span class="toggle-arrow open" id="ioArrow">▲</span>
+    </button>
+    <div class="collapsible" id="ioBody" style="max-height:600px">
+      <div class="io-grid">
+        <div class="io-half">
+          <div class="io-label">📥 Входные данные</div>
+          <table class="io-table">
+            <thead><tr><th>Поле</th><th>Тип / формат</th><th>Источник · частота</th></tr></thead>
+            <tbody>
+              <tr><td>orderbook_l2</td><td>price[], qty[], side · L1–L10</td><td><span class="badge-source badge-rt">RT</span>Full Orders Log · &lt;1мс</td></tr>
+              <tr><td>order_flow</td><td>{new, cancel, match} events</td><td><span class="badge-source badge-rt">RT</span>Поток заявок · &lt;1мс</td></tr>
+              <tr><td>trades</td><td>price, qty, aggressor_side</td><td><span class="badge-source badge-rt">RT</span>Сделки FORTS · &lt;1мс</td></tr>
+              <tr><td>mm_params</td><td>target_depth, target_spread, budget</td><td><span class="badge-source badge-internal">INT</span>Программы ММ · 1/день</td></tr>
+              <tr><td>ncc_risk</td><td>margin_usage%, time_to_clearing</td><td><span class="badge-source badge-batch">BATCH</span>НКЦ · 30с</td></tr>
+              <tr><td>cross_asset</td><td>spot_price, pool_coverage%</td><td><span class="badge-source badge-rt">RT</span>Кросс-рынок · 1с</td></tr>
+              <tr><td>calendar</td><td>events, holidays, expiry_dates</td><td><span class="badge-source badge-batch">BATCH</span>ISS API · 1/день</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="io-half">
+          <div class="io-label">📤 Выходные данные</div>
+          <table class="io-table">
+            <thead><tr><th>Поле</th><th>Тип / диапазон</th><th>Потребитель</th></tr></thead>
+            <tbody>
+              <tr><td>lri_score</td><td>float [0, 100]</td><td>Дашборд, API, журнал</td></tr>
+              <tr><td>lri_ci</td><td>{p10, p50, p90} float</td><td>Дашборд оператора</td></tr>
+              <tr><td>collapse_prob_1m</td><td>float [0, 1]</td><td>Алерт-система</td></tr>
+              <tr><td>collapse_prob_3m</td><td>float [0, 1]</td><td>Алерт-система</td></tr>
+              <tr><td>recovery_time_s</td><td>float (секунды)</td><td>Оптимизатор мер</td></tr>
+              <tr><td>depth_deficit</td><td>int (лоты)</td><td>Оптимизатор · дашборд</td></tr>
+              <tr><td>shock_impact</td><td>float (% просадки глубины)</td><td>Симуляция оператора</td></tr>
+              <tr><td>shap_values</td><td>dict {feature: float}</td><td>Объяснение · аудит</td></tr>
+              <tr><td>measures_ranked</td><td>[{id, effect, cost, auto}]</td><td>Консоль оператора</td></tr>
+              <tr><td>decision_log_entry</td><td>JSON {ts, action, operator, outcome}</td><td>Регулятор · дообучение</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-watermark">
+    Индекс устойчивости стакана (ИУС) · Режим спасения ликвидности (РСЛ) · MVP · MOEX Срочный рынок (FORTS) ·
+    Данные: демонстрационная симуляция · Все цифры иллюстративны
+  </div>
+
+</div><!-- /main-wrap -->
+
+
+<script>
+// ── Clock ──
+function updateClock() {
+  const now = new Date();
+  const ts = now.toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const ds = now.toLocaleDateString('ru-RU', {weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('topTime').textContent = ds + ' · ' + ts;
+  document.getElementById('navTime').textContent = ts;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Gauge ──
+function setGauge(val) {
+  // Arc: full arc path length ~220, offset = 220 * (1 - val/100)
+  const arcLen = 220;
+  const offset = arcLen * (1 - val / 100);
+  document.getElementById('gaugeArc').setAttribute('stroke-dashoffset', offset);
+  // Needle: rotate from -90 (val=0) to +90 (val=100), center at (90,95)
+  const angle = -90 + (val / 100) * 180;
+  document.getElementById('gaugeNeedle').setAttribute('transform', `rotate(${angle} 90 95)`);
+  document.getElementById('gaugeVal').textContent = Math.round(val);
+  // Color of value
+  const c = val < 40 ? 'var(--moex-red)' : val < 60 ? 'var(--orange)' : 'var(--green)';
+  document.getElementById('gaugeVal').style.color = c;
+}
+setGauge(38);
+
+// ── LRI History Chart ──
+const lriHistory = [];
+const LRI_INIT = 38;
+let currentLRI = LRI_INIT;
+
+function initLRIHistory() {
+  for (let i = 0; i < 120; i++) {
+    lriHistory.push(Math.max(5, Math.min(95,
+      LRI_INIT + 25 * Math.sin(i * 0.08) + (Math.random() - 0.5) * 10
+    )));
+  }
+  lriHistory[lriHistory.length - 1] = LRI_INIT;
+}
+initLRIHistory();
+
+function drawLRIChart() {
+  const canvas = document.getElementById('lriCanvas');
+  if (!canvas.offsetWidth) return;
+  canvas.width = canvas.offsetWidth;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background zones
+  ctx.fillStyle = 'rgba(204,0,0,0.05)';
+  ctx.fillRect(0, H * 0.6, W, H * 0.4);
+  ctx.fillStyle = 'rgba(230,130,10,0.05)';
+  ctx.fillRect(0, H * 0.4, W, H * 0.2);
+
+  // Grid lines
+  [20, 40, 60, 80].forEach(v => {
+    const y = H - (v / 100) * H;
+    ctx.strokeStyle = '#E8E8ED';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#AEAEB2';
+    ctx.font = '9px -apple-system,Arial';
+    ctx.fillText(v, 4, y - 3);
+  });
+
+  // Threshold line at 40
+  const threshY = H - (40 / 100) * H;
+  ctx.strokeStyle = 'rgba(204,0,0,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath(); ctx.moveTo(0, threshY); ctx.lineTo(W, threshY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'var(--moex-red)';
+  ctx.font = 'bold 9px -apple-system,Arial';
+  ctx.fillText('Порог: 40', W - 60, threshY - 4);
+
+  // LRI line
+  const n = lriHistory.length;
+  const step = W / (n - 1);
+  ctx.beginPath();
+  lriHistory.forEach((v, i) => {
+    const x = i * step;
+    const y = H - (v / 100) * H;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(204,0,0,0.2)');
+  grad.addColorStop(1, 'rgba(204,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  ctx.beginPath();
+  lriHistory.forEach((v, i) => {
+    const x = i * step;
+    const y = H - (v / 100) * H;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#CC0000';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Current dot
+  const lastX = (n - 1) * step;
+  const lastY = H - (currentLRI / 100) * H;
+  ctx.beginPath();
+  ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#CC0000';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Label
+  ctx.fillStyle = '#CC0000';
+  ctx.font = 'bold 11px -apple-system,Arial';
+  ctx.fillText('ИУС = ' + Math.round(currentLRI), lastX - 50, lastY - 8);
+}
+
+// ── Depth Chart ──
+function drawDepthChart() {
+  const canvas = document.getElementById('depthCanvas');
+  if (!canvas.offsetWidth) return;
+  canvas.width = canvas.offsetWidth;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Cumulative depth
+  const bidPrices = [105830, 105820, 105810, 105800, 105790, 105780, 105770, 105760];
+  const bidVols   = [120, 240, 310, 180, 420, 550, 380, 290];
+  const askPrices = [105910, 105920, 105930, 105940, 105950, 105960, 105970, 105980];
+  const askVols   = [890, 520, 340, 660, 290, 410, 370, 200];
+
+  const cumBid = [], cumAsk = [];
+  let acc = 0;
+  bidVols.forEach(v => { acc += v; cumBid.push(acc); });
+  acc = 0;
+  askVols.forEach(v => { acc += v; cumAsk.push(acc); });
+
+  const allVols = [...cumBid, ...cumAsk];
+  const maxVol = Math.max(...allVols);
+  const allPrices = [...bidPrices, ...askPrices];
+  const minP = Math.min(...allPrices) - 20;
+  const maxP = Math.max(...allPrices) + 20;
+  const priceRange = maxP - minP;
+
+  const px = p => ((p - minP) / priceRange) * W;
+  const vy = v => H - 20 - (v / maxVol) * (H - 40);
+
+  // Grid
+  ctx.strokeStyle = '#E8E8ED'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+  [0.25, 0.5, 0.75, 1.0].forEach(r => {
+    const y = H - 20 - r * (H - 40);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Bid area
+  ctx.beginPath();
+  ctx.moveTo(px(bidPrices[0]), H - 20);
+  bidPrices.forEach((p, i) => {
+    ctx.lineTo(px(p), vy(cumBid[i]));
+    if (i < bidPrices.length - 1) ctx.lineTo(px(bidPrices[i+1]), vy(cumBid[i]));
+  });
+  ctx.lineTo(px(bidPrices[bidPrices.length-1]), H - 20);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,166,81,0.15)';
+  ctx.fill();
+  ctx.strokeStyle = '#00A651'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Ask area
+  ctx.beginPath();
+  ctx.moveTo(px(askPrices[0]), H - 20);
+  askPrices.forEach((p, i) => {
+    ctx.lineTo(px(p), vy(cumAsk[i]));
+    if (i < askPrices.length - 1) ctx.lineTo(px(askPrices[i+1]), vy(cumAsk[i]));
+  });
+  ctx.lineTo(px(askPrices[askPrices.length-1]), H - 20);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(204,0,0,0.12)';
+  ctx.fill();
+  ctx.strokeStyle = '#CC0000'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Midpoint line
+  const midP = (bidPrices[0] + askPrices[0]) / 2;
+  ctx.strokeStyle = '#AEAEB2'; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(px(midP), 0); ctx.lineTo(px(midP), H); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#AEAEB2'; ctx.font = '9px Arial';
+  ctx.fillText('mid ' + midP.toFixed(0), px(midP) + 3, 14);
+
+  // Labels
+  ctx.fillStyle = '#00A651'; ctx.font = 'bold 10px Arial';
+  ctx.fillText('BID (покупка)', 8, 16);
+  ctx.fillStyle = '#CC0000';
+  ctx.fillText('ASK (продажа)', W - 90, 16);
+}
+
+// ── Order Book ──
+const BASE_PRICE = 105870;
+let bookData = { bid: [], ask: [] };
+
+function genBook() {
+  bookData.bid = [];
+  bookData.ask = [];
+  const spread = Math.round(6 + Math.random() * 4);
+  const bidBase = BASE_PRICE - spread * 10;
+  const askBase = BASE_PRICE + spread * 10;
+  for (let i = 0; i < 8; i++) {
+    bookData.bid.push({ price: bidBase - i * 10, qty: Math.round(50 + Math.random() * 350) });
+    bookData.ask.push({ price: askBase + i * 10, qty: Math.round(80 + Math.random() * 900) });
+  }
+}
+genBook();
+
+function renderBook() {
+  const bids = document.getElementById('bids');
+  const asks = document.getElementById('asks');
+  const maxBid = Math.max(...bookData.bid.map(b => b.qty));
+  const maxAsk = Math.max(...bookData.ask.map(a => a.qty));
+
+  bids.innerHTML = bookData.bid.map(b => {
+    const pct = (b.qty / maxBid * 100).toFixed(0);
+    return `<tr>
+      <td style="text-align:right;padding:3px 10px;color:var(--text-secondary);background:linear-gradient(to left,rgba(0,166,81,0.18) ${pct}%,transparent ${pct}%)">${b.qty.toLocaleString('ru')}</td>
+      <td class="price-cell bid-price" style="padding:3px 10px">${b.price.toLocaleString('ru')}</td>
+    </tr>`;
+  }).join('');
+
+  asks.innerHTML = bookData.ask.map(a => {
+    const pct = (a.qty / maxAsk * 100).toFixed(0);
+    return `<tr>
+      <td class="price-cell ask-price" style="padding:3px 10px">${a.price.toLocaleString('ru')}</td>
+      <td style="text-align:right;padding:3px 10px;color:var(--text-secondary);background:linear-gradient(to right,rgba(204,0,0,0.14) ${pct}%,transparent ${pct}%)">${a.qty.toLocaleString('ru')}</td>
+    </tr>`;
+  }).join('');
+
+  const spread = (bookData.ask[0].price - bookData.bid[0].price) / 10;
+  document.getElementById('spreadVal').textContent = Math.round(spread) + ' тиков';
+  const bidDepth5 = bookData.bid.slice(0,5).reduce((s,b)=>s+b.qty,0);
+  const askDepth5 = bookData.ask.slice(0,5).reduce((s,a)=>s+a.qty,0);
+  document.getElementById('bidDepth').textContent = bidDepth5.toLocaleString('ru') + ' лот';
+  document.getElementById('askDepth').textContent = askDepth5.toLocaleString('ru') + ' лот';
+  const imb = ((bidDepth5 - askDepth5) / (bidDepth5 + askDepth5) * 100).toFixed(0);
+  const imbEl = document.getElementById('imbalance');
+  imbEl.textContent = (imb > 0 ? '+' : '') + imb + '%';
+  imbEl.style.color = imb < -20 ? 'var(--moex-red)' : imb > 20 ? 'var(--green)' : 'var(--text-primary)';
+}
+renderBook();
+
+// ── Tab switching ──
+function switchTab(id, btn) {
+  ['lriTab','depthTab','shapTab'].forEach(t => document.getElementById(t).style.display='none');
+  document.getElementById(id).style.display = '';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id === 'lriTab') drawLRIChart();
+  if (id === 'depthTab') drawDepthChart();
+}
+
+// ── Instrument select ──
+function selectInstrument(el, name, lri) {
+  document.querySelectorAll('.inst-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('gaugeInst').textContent = name;
+  document.getElementById('chartInst').textContent = name;
+  document.getElementById('bookInst').textContent = name;
+  currentLRI = lri;
+  setGauge(lri);
+  updateStats(lri);
+}
+
+function updateStats(lri) {
+  const recov = lri < 30 ? '~72с' : lri < 50 ? '~47с' : '~18с';
+  const def = lri < 30 ? '−480' : lri < 50 ? '−312' : '−120';
+  const spr = lri < 30 ? '14.2т' : lri < 50 ? '8.4т' : '3.1т';
+  const mm = lri < 30 ? '1/5' : lri < 50 ? '2/5' : '4/5';
+  document.getElementById('statRecov').textContent = recov;
+  document.getElementById('statDeficit').textContent = def;
+  document.getElementById('statSpread').textContent = spr;
+  document.getElementById('statMM').textContent = mm;
+}
+
+// ── Toggle sections ──
+function toggleSection(bodyId, arrowId) {
+  const body = document.getElementById(bodyId);
+  const arrow = document.getElementById(arrowId);
+  if (body.style.maxHeight === '0px') {
+    body.style.maxHeight = '600px';
+    arrow.classList.add('open');
+  } else {
+    body.style.maxHeight = '0px';
+    arrow.classList.remove('open');
+  }
+}
+
+// ── Measure buttons ──
+function executeAuto(btn) {
+  btn.textContent = '✓ Выполняется... буст ребейта +20% активирован';
+  btn.classList.remove('btn-auto');
+  btn.classList.add('btn-disabled');
+  btn.disabled = true;
+
+  // Add log entry
+  const log = document.getElementById('decisionLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  const now = new Date();
+  const ts = now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  entry.innerHTML = `<div class="log-ts">${ts}</div><div class="log-text">Авто: Буст ребейта мейкера +20% на RTS-6.26. Причина: ИУС=38, прогноз обвала 84%. Бюджет ~420 тыс. ₽</div><div class="log-outcome pending">Выполняется</div>`;
+  log.insertBefore(entry, log.firstChild);
+}
+
+function confirmAuction(btn) {
+  const ok = confirm('⚠ ПОДТВЕРЖДЕНИЕ ОПЕРАТОРА\n\nЗапустить дискретный аукцион по RTS-6.26?\n\nОснование: ИУС = 38, прогноз обвала 84% за 3 мин.\nОжидаемый эффект: полное восстановление стакана за ~8с.\nСтоимость: ~2.1 млн ₽ упущенных комиссий.\n\nЭто действие будет зафиксировано в журнале решений.');
+  if (ok) {
+    btn.textContent = '✓ Дискретный аукцион запущен — ожидайте восстановления';
+    btn.classList.remove('btn-manual');
+    btn.classList.add('btn-disabled');
+    btn.disabled = true;
+    const log = document.getElementById('decisionLog');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    const now = new Date();
+    const ts = now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    entry.innerHTML = `<div class="log-ts">${ts}</div><div class="log-text">Ручное: Дискретный аукцион RTS-6.26 запущен. ИУС=38. Подтвердил: Оператор. ~2.1 млн ₽</div><div class="log-outcome pending">Выполняется</div>`;
+    log.insertBefore(entry, log.firstChild);
+  }
+}
+
+// ── Live simulation ──
+let tick = 0;
+function simTick() {
+  tick++;
+
+  // LRI drift
+  const drift = (Math.random() - 0.52) * 2;
+  currentLRI = Math.max(15, Math.min(85, currentLRI + drift));
+  lriHistory.push(currentLRI);
+  if (lriHistory.length > 120) lriHistory.shift();
+
+  setGauge(currentLRI);
+  drawLRIChart();
+
+  // Update instrument list badges
+  const lriEls = {
+    lri_rts: currentLRI,
+    lri_si: 71 + (Math.random()-0.5)*4,
+    lri_sbrf: 24 + (Math.random()-0.5)*3,
+    lri_gold: 62 + (Math.random()-0.5)*3,
+    lri_br: 55 + (Math.random()-0.5)*4,
+    lri_gazr: 79 + (Math.random()-0.5)*2
+  };
+  Object.entries(lriEls).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      const rounded = Math.round(v);
+      el.textContent = rounded;
+      el.className = 'inst-lri ' + (rounded < 40 ? 'lri-bad' : rounded < 60 ? 'lri-warn' : 'lri-good');
+    }
+  });
+
+  // Probabilities
+  const p1 = Math.min(95, Math.max(5, 100 - currentLRI * 1.2 + (Math.random()-0.5)*10));
+  const p3 = Math.min(97, p1 + 8 + Math.random()*5);
+  const p5 = Math.min(99, p3 + 5 + Math.random()*3);
+  document.getElementById('prob1m').style.width = p1+'%';
+  document.getElementById('prob3m').style.width = p3+'%';
+  document.getElementById('prob5m').style.width = p5+'%';
+  document.getElementById('pct1m').textContent = Math.round(p1)+'%';
+  document.getElementById('pct3m').textContent = Math.round(p3)+'%';
+  document.getElementById('pct5m').textContent = Math.round(p5)+'%';
+
+  // Order book
+  if (tick % 3 === 0) { genBook(); renderBook(); }
+
+  // Ticker flicker
+  if (tick % 5 === 0) {
+    const t = document.getElementById('t1');
+    const base = 105840;
+    const newVal = base + Math.round((Math.random()-0.5)*120);
+    t.textContent = newVal.toLocaleString('ru');
+  }
+
+  // CI
+  const p50 = Math.round(currentLRI);
+  document.getElementById('ciP10').textContent = Math.max(0, p50 - 10);
+  document.getElementById('ciP50').textContent = p50;
+  document.getElementById('ciP90').textContent = Math.min(100, p50 + 11);
+}
+
+// Initial renders
+drawLRIChart();
+setInterval(simTick, 1200);
+
+// Resize
+window.addEventListener('resize', () => { drawLRIChart(); drawDepthChart(); });
+
+// Logo fallback
+window.addEventListener('load', () => {
+  const img = document.querySelector('.logo-img');
+  if (img && img.naturalWidth === 0) {
+    img.style.display = 'none';
+    document.getElementById('logoFallback').style.display = '';
+  }
+});
+</script>
+</body>
+</html>
